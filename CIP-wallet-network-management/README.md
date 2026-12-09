@@ -15,7 +15,7 @@ License: CC-BY-4.0
 
 ## Abstract
 
-A dApp can ask a Cardano wallet to save a supported L2 or sidechain with `addNetwork` and select it with `switchNetwork`. Both calls identify the network by its stable `chainId`. Adding supplies the connection details. Switching takes only the ID. The wallet uses its existing network selector and prompts the user before changing the active network.
+A dApp / user can ask a Cardano wallet to save any Cardano L2 or sidechain with `addNetwork` and select it with `switchNetwork`. Both calls identify the network by its stable `chainId`. Adding supplies the connection details. Switching takes only the ID. The wallet uses its existing network selector and prompts the user before changing the active network.
 
 ## Motivation: Why is this CIP necessary?
 
