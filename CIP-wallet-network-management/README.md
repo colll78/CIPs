@@ -19,7 +19,7 @@ A dApp can ask a Cardano wallet to save a supported L2 or sidechain with `addNet
 
 ## Motivation: Why is this CIP necessary?
 
-Two Midgard rollups can settle on the same Cardano testnet. A dApp needs to tell the wallet which rollup to use, even when the wallet has never seen it. CIP-0030 and CIP-0142 let a dApp read the connected Cardano network ID and magic. To use a new rollup, a dApp also needs a way to suggest its endpoint and request a switch. [CIP-0030](../CIP-0030/README.md) · [CIP-0142](../CIP-0142/README.md)
+A rollup, state channel and sidechain can all settle on the same Cardano testnet. A user or dApp needs to tell the wallet which rollup to use, even when the wallet has never seen it. CIP-0030 and CIP-0142 let a dApp read the connected Cardano network ID and magic. To use a new rollup, a dApp also needs a way to suggest its endpoint and request a switch. [CIP-0030](../CIP-0030/README.md) · [CIP-0142](../CIP-0142/README.md)
 
 ## Specification
 
@@ -57,7 +57,7 @@ The remaining fields are optional display metadata. `chainName` is a plain-text 
 
 ### Checking an RPC service
 
-Before saving a new chain, the wallet MUST query each RPC service for the ID of the chain it serves. The wallet uses an integration it supports. For example, an EVM-compatible sidechain exposes `eth_chainId`. For Cardano L2 services without a native chain-ID method, this CIP proposes `cardano_chainId`: a JSON-RPC 2.0 call with an empty parameter list and the canonical chain ID string as its result. A Midgard RPC service can implement this method. [EIP-695](https://eips.ethereum.org/EIPS/eip-695)
+Before saving a new chain, the wallet MUST query each RPC service for the ID of the chain it serves. The wallet uses an integration it supports. For example, an EVM-compatible sidechain exposes `eth_chainId`. For Cardano L2 services without a native chain-ID method, this CIP proposes `cardano_chainId`: a JSON-RPC 2.0 call with an empty parameter list and the canonical chain ID string as its result. 
 
 ```json
 {"jsonrpc":"2.0","id":1,"method":"cardano_chainId","params":[]}
@@ -67,7 +67,7 @@ Before saving a new chain, the wallet MUST query each RPC service for the ID of 
 {"jsonrpc":"2.0","id":1,"result":"0x1234"}
 ```
 
-Use the fallback only when there is no native method or the service reports method-not-found (−32601). The wallet MUST reject a mismatch, malformed reply or failed check with `VerificationFailed`, even if another service matches. A matching reply catches configuration errors. It does not authenticate the operator or establish that the wallet can transact on the chain.
+The wallet MUST reject a mismatch, malformed reply or failed check with `VerificationFailed`, even if another service matches. A matching reply catches configuration errors. It does not authenticate the operator or establish that the wallet can transact on the chain.
 
 ### Adding a network
 
@@ -96,7 +96,7 @@ Reject the Promise with `{ code: string, message: string }`. Use the following c
 | `Refused` | User or wallet declined |
 | `InternalError` | Unexpected wallet failure |
 
-Wallets MUST derive the requesting origin from a secure browser context. Wallet-initiated identity and metadata requests to suggested URLs MUST omit account data and ambient credentials and prevent access to loopback, private and link-local services, including through redirects or DNS resolution. Icons MUST be rendered as inert images.
+Wallets MUST derive the requesting origin from a secure browser context. Icons MUST be rendered as inert images.
 
 ### Example
 
@@ -113,7 +113,7 @@ await networks.switchNetwork({ chainId: "0x1234" })
 
 ## Rationale: How does this CIP achieve its goals?
 
-EIP-3085 separates saving a network from selecting it under EIP-3326. The same split lets a Cardano wallet add a rollup while another dApp continues using L1. A deployment ID survives changes of node host. The add request uses the EIP-3085 field names and types, so dApps can reuse their network configuration. The wallet chooses the integration it can use for that chain. Transaction encoding and replay protection remain properties of each protocol. [EIP-3085](https://eips.ethereum.org/EIPS/eip-3085) · [EIP-3326](https://eips.ethereum.org/EIPS/eip-3326)
+This CIP adds the wallet-namespaced methods `addNetwork` and `switchNetwork`, providing a standard interface for adding chains to Cardano wallets and switching the wallet's active Cardano chain. This interface allows users to add rollups or sidechains to their Cardano wallets without requiring the wallet itself to add support for those chains individually, and it allows users to switch their wallet's active chain between the chains they have added through this interface. 
 
 Putting network selection before `enable()` lets a user configure a target without granting account access on the currently selected network. Existing dApps can continue to use CIP-0030 unchanged. A wallet can implement this interface with its existing global or per-site selector. [Earlier CIP-0030 network selection discussion](https://github.com/cardano-foundation/CIPs/pull/209)
 
@@ -121,24 +121,14 @@ Putting network selection before `enable()` lets a user configure a target witho
 
 ### Acceptance Criteria
 
-- [ ] Two independent wallets and one dApp add and switch to the same Midgard test deployment.
-- [ ] The same dApp adds a second supported Cardano L2 or sidechain using the same two methods.
-- [ ] Published conformance results cover the cases below, including both wallet selection models.
+- [ ] The interface is implemented and supported by various wallets. 
+- [ ] The interface is used by DApps to interact with wallets.
 
 ### Implementation Plan
 
-Publish fixture configurations and node responses, prototype the two calls and run these cases against the wallets. Record versions and results in the proposal discussion.
+ - [ ] Provide a reference implementation of a wallet which adopts this interface.
 
-| Case | Expected result |
-| --- | --- |
-| Add a new Midgard chain with only its ID and a working RPC URL | The wallet checks the ID at that URL and saves the chain on approval. |
-| A native query reports a different ID, but the fallback would match | Add rejects without consulting the fallback. |
-| A second RPC URL reports a different chain ID | Add rejects. No partial entry is saved. |
-| Repeat an add with a different RPC URL or currency symbol | The saved configuration is preserved. |
-| Omit `rpcUrls` for an unknown chain and the wallet has no endpoint for it | The wallet rejects with `InvalidRequest`. |
-| Globally switch A to B while two sites have open A sessions | Both sessions are invalidated. Pending A signatures cannot complete on B. |
-| Switch A to B for one origin only | That origin’s old session becomes stale. The other origin continues using A. |
-| Decline a switch, or approve one to the already active ID | The current sessions remain usable. |
+
 
 ## Copyright
 
